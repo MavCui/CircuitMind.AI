@@ -46,24 +46,10 @@ export interface AiConfig {
 
 const AI_CONFIG_STORAGE_KEY = 'pcbtool.aiConfig.v1';
 
-// Demo API key for hackathon judges — auto-configured on first visit
-// Judges can also replace with their own key in Settings > AI Compute Config
-const DEMO_API_KEY = 'REMOVED_GOOGLE_API_KEY';
-
-const DEFAULT_AI_CONFIG: AiConfig = {
-  provider: 'gemini',
-  baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-  apiKey: DEMO_API_KEY,
-  model: 'gemini-3-flash-preview',
-  temperature: 0.2,
-};
-
 export function loadAiConfig(): AiConfig | undefined {
   const saved = loadFromLocalStorage<AiConfig>(AI_CONFIG_STORAGE_KEY);
-  if (saved && saved.apiKey) return saved;
-  // Auto-initialize with demo key so judges can test immediately
-  saveToLocalStorage(AI_CONFIG_STORAGE_KEY, DEFAULT_AI_CONFIG);
-  return DEFAULT_AI_CONFIG;
+  // No built-in key: users add their own in Settings > AI Compute Config.
+  return saved?.apiKey ? saved : undefined;
 }
 
 export function saveAiConfig(config: AiConfig): void {
