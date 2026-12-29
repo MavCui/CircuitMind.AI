@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="./assets/readme-cover.webp" alt="CircuitMind.AI: a pencil line turning into a circuit" width="100%">
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Gemini_3-Powered-4285F4?style=for-the-badge&logo=google&logoColor=white" alt="Gemini 3" />
   <img src="https://img.shields.io/badge/React_19-TypeScript-61DAFB?style=for-the-badge&logo=react&logoColor=white" alt="React 19" />
   <img src="https://img.shields.io/badge/Vite_7-Fast-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
