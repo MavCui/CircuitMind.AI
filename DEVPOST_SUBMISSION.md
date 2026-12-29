@@ -17,7 +17,7 @@ Additionally, our **multimodal sketch analyzer** uses Gemini 3 Pro Vision to con
 ## Links
 
 - **Live Demo:** https://circuitmind-ai.vercel.app
-- **Code Repository:** https://github.com/ZhanlinCui/CircuitMind.AI
+- **Code Repository:** https://github.com/MavCui/CircuitMind.AI
 - **Demo Video:** https://youtu.be/M5ABFaKDxiA
 
 ## Testing Instructions (for judges)

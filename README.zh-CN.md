@@ -130,7 +130,7 @@ CircuitMind 每个项目编排 **4+ 次 Gemini 3 API 调用**，通过自主智�
 
 ```bash
 # 克隆仓库
-git clone https://github.com/ZhanlinCui/CircuitMind.AI.git
+git clone https://github.com/MavCui/CircuitMind.AI.git
 cd CircuitMind.AI
 
 # 安装依赖

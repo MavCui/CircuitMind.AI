@@ -136,7 +136,7 @@ CircuitMind orchestrates **4+ Gemini 3 API calls per project** through an autono
 
 ```bash
 # Clone the repository
-git clone https://github.com/ZhanlinCui/CircuitMind.AI.git
+git clone https://github.com/MavCui/CircuitMind.AI.git
 cd CircuitMind.AI
 
 # Install dependencies

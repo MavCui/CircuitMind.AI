@@ -55,7 +55,7 @@ export default function LandingPage() {
               EN
             </button>
             <a
-              href="https://github.com/ZhanlinCui/CircuitMind.AI"
+              href="https://github.com/MavCui/CircuitMind.AI"
               target="_blank"
               rel="noopener noreferrer"
               className="px-3 py-1.5 text-sm text-slate-400 hover:text-white transition-colors rounded-lg hover:bg-white/5 border border-white/10"
