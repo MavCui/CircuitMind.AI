@@ -2,206 +2,84 @@
   <img src="./assets/readme-cover-zh.webp" alt="CircuitMind.AI：铅笔线条变成电路" width="100%">
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Gemini_3-Powered-4285F4?style=for-the-badge&logo=google&logoColor=white" alt="Gemini 3" />
-  <img src="https://img.shields.io/badge/React_19-TypeScript-61DAFB?style=for-the-badge&logo=react&logoColor=white" alt="React 19" />
-  <img src="https://img.shields.io/badge/Vite_7-Fast-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-Styling-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind" />
-  <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT" />
-</p>
+# CircuitMind.AI
 
-<h1 align="center">CircuitMind.AI</h1>
+[English](./README.md) · **中文**
+
+**从一张手绘草图，到三套可以比较的电路方案。**
+
+上传手绘照片，或用一句话说出想做的东西。CircuitMind 会认出元件，列出参数，给出三套方案，并告诉你哪里接得不对。
 
 <p align="center">
-  <strong>首个自主 AI 电路设计智能体 — 画草图、说需求、出方案</strong>
+  <img src="./assets/figure-circuit-check-zh.svg" alt="同一块板的前后对比。最初的草图把 USB 5V 直接接到需要 3.3V 的 ESP32，检查报出错误：Voltage mismatch: 5V -> 3.3V；I2C 总线没有上拉电阻，报出警告。加入 5V 转 3.3V 的降压模块和上拉电阻后，问题数为 0。下方是 AI 出方案的四步：理解需求、出三套方案、自我审查、仅在有严重问题时修复。" width="100%">
 </p>
 
-<p align="center">
-  <a href="#快速开始">快速开始</a> •
-  <a href="https://circuitmind-ai.vercel.app">在线体验</a> •
-  <a href="#gemini-3-集成">Gemini 3 集成</a> •
-  <a href="#核心功能">核心功能</a> •
-  <a href="#系统架构">系统架构</a> •
-  <a href="./README.md">English</a>
-</p>
+图中的两条提示，是真实的检查代码对这块板给出的结果。
 
----
+**[在线体验](https://circuitmind-ai.vercel.app)** · [3 分钟演示视频](https://youtu.be/M5ABFaKDxiA) · [本地运行](#本地运行)
 
-## CircuitMind 是什么？
+## 两种检查，各有分工
 
-**CircuitMind** 是一个 AI 原生的电路设计平台，通过手绘草图和自然语言描述，将创意转化为可落地的硬件方案。它利用 Google **Gemini 3** 的多模态推理能力，通过 **4 步自主智能体管道**（非单次 prompt 调用）完成从需求到方案的全流程。
+| | 规则检查 | AI 审查 |
+|---|---|---|
+| **时机** | 你每连一根线 | AI 出完三套方案之后 |
+| **方法** | 固定代码，同样的板得到同样的结果 | 更强的 Gemini 模型读方案，打 0 到 100 分 |
+| **能发现** | 电压不符、端口类型不符、总线不符、电源方向反了、I2C 缺上拉 | 缺少的元件、不合理的取舍 |
+| **之后** | 在图上标出那根线 | 有严重问题时，再请求一次修复 |
 
-> **为 [Google DeepMind Gemini 3 Hackathon 2026](https://gemini3.devpost.com/) 而构建**
+规则写在 [`src/domain/workflow.ts`](src/domain/workflow.ts)，不到一百行判断，容易补充。
 
-### 痛点
+## 一个想法怎样变成方案
 
-电路设计需要在元器件选型、电源管理、总线协议、PCB 布局等方面有深厚的专业知识。学生和创客面临陡峭的学习曲线，即便是资深工程师也要花数天迭代系统架构。
-
-### 我们的方案
-
-CircuitMind 提供 3 种输入方式：
-
-1. **画草图** — 拍照上传手绘电路图，Gemini 3 视觉识别所有元器件
-2. **说需求** — 输入一句话描述，AI 生成完整项目规格
-3. **出方案** — 4 步智能体管道产出 3 套经过验证的硬件方案
-
----
-
-## Gemini 3 集成
-
-CircuitMind 每个项目编排 **4+ 次 Gemini 3 API 调用**，通过自主智能体管道完成：
-
-| 步骤 | 模型 | 功能 |
-|------|------|------|
-| **1. 感知 (Perceive)** | `gemini-3-flash-preview` | 分析需求，提取电气参数，识别模糊点 |
-| **2. 生成 (Generate)** | `gemini-3-flash-preview` + JSON Schema | 生成 3 套差异化电路方案，强制类型安全的结构化输出 |
-| **3. 验证 (Validate)** | `gemini-3-pro-preview` | AI 自审查：电压匹配、总线冲突、缺失器件、功耗预算；打分 0-100 |
-| **4. 迭代 (Iterate)** | `gemini-3-flash-preview` | 自动修复验证发现的关键问题 — 无需人工干预 |
-
-**其他能力：**
-- **多模态草图分析** — Gemini 3 Vision 将手绘电路照片转为结构化 JSON
-- **一键智能生成** — 一句话需求 → 完整项目规格（模块 + 连接）
-- **JSON Schema 强制约束** — `responseMimeType` + `responseSchema` 保证输出格式100%正确
-
----
-
-## 核心功能
-
-| 功能 | 说明 |
-|------|------|
-| **4 步智能体管道** | 感知 → 生成 → 验证 → 迭代，实时步骤进度 UI |
-| **AI 自我验证** | Gemini 审查自己的输出，自动修正工程错误 |
-| **多模态草图识别** | 上传手绘电路图照片，AI 识别所有元器件和连接 |
-| **一键智能生成** | 一句话项目描述 → 完整电路规格 |
-| **3 套备选方案** | 对比成本、复杂度、性能的差异化方案 |
-| **L1 架构图** | 交互式系统拓扑图，含端口、边、信号路径 |
-| **研发工作流** | 泳道图：硬件/软件/测试泳道、里程碑、门禁评审 |
-| **实时校验** | 电压不匹配、总线兼容性、上拉电阻缺失检测 |
-| **模块库** | 电源、MCU、传感器、接口、保护等模块目录 |
-| **电路案例库** | 8 个参考设计（Arduino、STM32、ESP32、汽车、医疗） |
-| **元器件数据库** | 可搜索的元器件目录（含规格和数据手册） |
-| **双语界面** | 完整的中英文国际化支持 |
-
----
-
-## 系统架构
-
-```
-┌───────────────────────────────────────────────────────────┐
-│                   CircuitMind 前端                         │
-│               React 19 + TypeScript + Vite 7               │
-│                                                           │
-│  ┌──────────────┐  ┌──────────────┐  ┌─────────────────┐ │
-│  │   草图分析   │  │   智能生成   │  │  智能体管道     │ │
-│  │  (多模态)    │  │  (一句话)    │  │  (4 步 Agent)   │ │
-│  └──────┬───────┘  └──────┬───────┘  └───────┬─────────┘ │
-│         └─────────────────┼───────────────────┘           │
-│              ┌────────────▼────────────┐                  │
-│              │   Gemini 3 API 客户端   │                  │
-│              │   (src/lib/gemini.ts)   │                  │
-│              └────────────┬────────────┘                  │
-└───────────────────────────┼───────────────────────────────┘
-                            │
-               ┌────────────▼────────────┐
-               │   Google Gemini 3 API   │
-               │  步骤 1: 感知 (Perceive)│  ← 需求分析
-               │  步骤 2: 生成 (Generate)│  ← 结构化输出
-               │  步骤 3: 验证 (Validate)│  ← AI 自审查
-               │  步骤 4: 迭代 (Iterate) │  ← 自动修复
-               │  + 多模态视觉           │  ← 草图识别
-               └─────────────────────────┘
+```mermaid
+flowchart LR
+  S["草图照片"] --> U["理解需求<br/>Flash"]
+  T["一句话"] --> U
+  U --> G["三套方案<br/>Flash, JSON schema"]
+  G --> V["审查<br/>Pro"]
+  V -->|没有严重问题| O["方案对比"]
+  V -->|有严重问题| F["修复<br/>Flash"]
+  F --> O
 ```
 
----
+通常调用三次模型，需要修复时是四次。每套方案都带系统架构图、模块清单和研发流程，可以并排比较成本、工期和风险。
 
-## 技术栈
+还没有想法时，可以从 8 个参考案例开始，其中有 Arduino、STM32、ESP32、汽车电子和医疗设备。
 
-| 层级 | 技术 |
-|------|------|
-| 框架 | React 19 + TypeScript (strict) |
-| 构建 | Vite 7 |
-| 样式 | Tailwind CSS 3 + CSS Modules |
-| 图形可视化 | @xyflow/react (ReactFlow) + dagre |
-| AI 引擎 | Google Gemini 3 API (`gemini-3-flash-preview`, `gemini-3-pro-preview`) |
-| 图标 | Lucide React + FontAwesome 6 |
-| 国际化 | react-i18next |
-| 路由 | React Router v7 |
-| 持久化 | 浏览器 LocalStorage |
-
----
-
-## 快速开始
+## 本地运行
 
 ```bash
-# 克隆仓库
 git clone https://github.com/MavCui/CircuitMind.AI.git
 cd CircuitMind.AI
-
-# 安装依赖
 pnpm install
-
-# 启动开发服务器
 pnpm dev
 ```
 
-打开浏览器访问 `http://localhost:5173`。
+AI 功能需要你自己的 Gemini 密钥：在 [Google AI Studio](https://aistudio.google.com/) 创建，然后粘贴到 **Settings → AI Compute Config**，点击 **Test Connection**。在线版也是同样的步骤。
 
-### 在线测试链接
+项目和密钥都存在你的浏览器里，请求由浏览器直接发给 Google。请不要在公用电脑上保存密钥。
 
-- 测试地址：**https://circuitmind-ai.vercel.app**
-- 重要提示：使用 AI 功能前，请先在 **设置 → AI 算力配置** 中配置你自己的 Google Gemini API Key。
+<details>
+<summary><strong>代码在哪里</strong></summary>
 
-### 配置 Gemini API Key
+| 路径 | 内容 |
+|---|---|
+| `src/lib/gemini.ts` | 模型调用与四步流程 |
+| `src/domain/workflow.ts` | 规则检查 |
+| `src/domain/moduleCatalog.ts` | 模块库：电源、主控、传感器、接口 |
+| `src/components/CircuitSketchAnalyzer.tsx` | 手绘识别 |
+| `src/components/ArchitectureGraph/` | 架构图 |
+| `src/pages/p-circuit_cases/` | 参考案例 |
+| `src/locales/` | 中英文界面 |
 
-1. 访问 [Google AI Studio](https://aistudio.google.com/) 获取 API Key
-2. 在 CircuitMind 中，进入 **设置 → AI 算力配置**
-3. 选择 **Google Gemini** 作为 Provider
-4. 粘贴 API Key，点击 **测试连接**
-5. 开始创建项目！
+React 19, TypeScript, Vite 7, Tailwind CSS, React Flow.
 
----
+</details>
 
-## 演示
+## 它不能替你做的事
 
-> **在线体验地址：[https://circuitmind-ai.vercel.app](https://circuitmind-ai.vercel.app)**
->
-> **重要提示：** 请先在 **设置 → AI 算力配置** 配置你自己的 Google API Key。
->
-> **[观看 3 分钟演示视频](https://youtu.be/M5ABFaKDxiA)**
+CircuitMind 用来学习、比较和起步。它给出的是系统级方案，不是可以直接投产的原理图或 PCB。AI 审查也会漏掉问题，修复后的方案不会再审一遍。动手焊接之前，请对照数据手册核实每个数值。
 
-### 快速演示步骤
-
-1. 打开 https://circuitmind-ai.vercel.app
-2. 进入 **设置 → AI 算力配置**，粘贴你自己的 Google API Key，并点击 **测试连接**
-3. 返回首页点击 **"Try Live Demo"**
-4. 看到预填提示词：*"A portable air quality monitor..."*
-5. 点击 **Generate** — 观看 4 步管道实时运行
-6. 查看 3 套生成方案，包含 L1 架构图和研发工作流
-7. 尝试 **草图识别**：上传任何手绘电路图
-
----
-
-## 评分标准对照
-
-| 标准 | 权重 | CircuitMind 的对应 |
-|------|------|-------------------|
-| **技术执行** | 40% | 4 步智能体管道（4+ API 调用）、JSON Schema 结构化输出、TypeScript strict、CI |
-| **创新/惊艳度** | 30% | 自我验证的 AI 智能体（非 prompt 包装）、多模态草图转设计、自主纠错 |
-| **潜在影响** | 20% | 降低硬件设计门槛、将迭代周期从数天缩短到分钟 |
-| **展示/演示** | 10% | 专业 Landing Page、架构图、双语文档、清晰 3 分钟 Demo |
-
----
-
-## 贡献
-
-欢迎贡献！请提 Issue 或 Pull Request。
-
-## 许可证
+为 [Google DeepMind Gemini 3 Hackathon](https://gemini3.devpost.com/) 而作。欢迎提交 issue 和 PR。
 
 [MIT](./LICENSE)
-
----
-
-<p align="center">
-  <strong>基于 Google Gemini 3 构建，为 <a href="https://gemini3.devpost.com/">Google DeepMind Hackathon 2026</a> 参赛作品</strong>
-</p>
